@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https://*.photo.store.qq.com https://*.photo.qq.com https://*.qpic.cn; media-src https://*.photo.qq.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>光影试片 · 媒体加载测试</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#efecdf;color:#2f463e;font:16px/1.7 system-ui,sans-serif}
+main{width:min(92%,680px);margin:7vh auto}
+header,footer,nav{display:flex;justify-content:space-between;align-items:center;gap:10px}
+header,footer{font:12px/2 monospace;letter-spacing:2px}
+article{margin:15px 0;padding:clamp(18px,5vw,40px);background:#fffdf6;border:1px solid #d9d4c3;box-shadow:0 8px 30px #48362b0d}
+h1{font:500 32px/1.25 Georgia,"Songti SC",serif;letter-spacing:.14em;margin:0}
+p{font-size:14px;color:#636b60}
+input,button{font:inherit;padding:9px 13px;border:1px solid #bcbfae;border-radius:5px}
+input{width:100%;background:transparent;color:inherit}
+button{cursor:pointer;background:#34574c;color:white;border-color:#34574c}
+button:last-child{background:none;color:inherit;margin-left:auto;border-color:transparent}
+nav{margin:13px 0;justify-content:start;flex-wrap:wrap}
+section{display:grid;place-items:center;min-height:170px;background:#ecebdd;border:1px dashed #cbc9b6;color:#777d6d}
+img,video{display:block;max-width:100%;max-height:50vh}
+output{display:block;margin-top:14px;font-size:14px}
+</style>
+<main>
+<header><span>LIGHT STUDY / 01</span><span>独立测试页</span></header>
+<article>
+<h1>光影试片</h1>
+<p>粘贴一条 QQ 空间照片或视频的 HTTPS 直链。浏览器直接向腾讯请求媒体，页面不保存地址。请勿输入账号或 Cookie。</p>
+<input type="url" autocomplete="off" spellcheck="false" aria-label="腾讯媒体链接" placeholder="https://…" id="address">
+<nav><button id="image">查看照片</button><button id="video">播放视频</button><button id="clear">清空</button></nav>
+<section id="preview">等待试片</section>
+<output id="result" aria-live="polite">尚未发起请求</output>
+</article>
+<footer><span>HTTPS</span><span>NO REFERRER</span></footer>
+</main>
+<script>
+'use strict';
+const field=document.querySelector('#address'),box=document.querySelector('#preview'),statusLine=document.querySelector('#result');
+function clearPreview(){
+  const old=box.firstElementChild;
+  if(old){old.onload=old.onerror=old.ontimeupdate=null;old.removeAttribute('src');if(old.tagName==='VIDEO')old.load()}
+  field.value='';box.textContent='等待试片';statusLine.textContent='尚未发起请求';
+}
+function start(movie){
+  const value=field.value.trim();clearPreview();
+  let url;
+  try{
+    url=new URL(value);
+    const allowed=movie?['.photo.qq.com']:['.photo.store.qq.com','.photo.qq.com','.qpic.cn'];
+    if(url.protocol!=='https:'||url.username||url.password||url.port||!allowed.some(s=>url.hostname.endsWith(s)))throw Error();
+  }catch{statusLine.textContent='请检查链接和媒体类型。';return}
+  const el=document.createElement(movie?'video':'img');
+  box.replaceChildren(el);statusLine.textContent='正在加载…';
+  el.onerror=()=>{statusLine.textContent='加载失败，请检查链接是否有效。'};
+  if(movie){
+    el.muted=true;el.controls=true;el.playsInline=true;
+    el.ontimeupdate=()=>{if(el.currentTime>0)statusLine.textContent='已播放 '+el.currentTime.toFixed(1)+' 秒 · '+el.videoWidth+' × '+el.videoHeight};
+  }else{
+    el.alt='照片预览';
+    el.onload=()=>{statusLine.textContent='图片已加载 · '+el.naturalWidth+' × '+el.naturalHeight};
+  }
+  el.src=url.href;
+  if(movie)el.play().catch(()=>{if(box.contains(el)&&!el.error)statusLine.textContent='请手动点击播放。'});
+}
+document.querySelector('#image').onclick=()=>start(false);
+document.querySelector('#video').onclick=()=>start(true);
+document.querySelector('#clear').onclick=clearPreview;
+window.addEventListener('pagehide',clearPreview);
+</script>
+</html>
